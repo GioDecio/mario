@@ -2,7 +2,7 @@
 cookies.txt
 
 #AI
-CLAUDE.md
+CLAUDE.local.md
 ai_notes/
 docs/
 
@@ -244,3 +244,4 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 mario.db
+CLAUDE.local.md

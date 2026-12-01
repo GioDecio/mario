@@ -3,24 +3,26 @@ name = "mario"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
+authors = [
+    { name = "Giovanni De Cillis", email = "48034183+GioDecio@users.noreply.github.com" }
+]
 requires-python = ">=3.14"
 dependencies = [
-    "youtube-transcript-api>=1.0.0",
-    "anthropic>=0.30.0",
-    "python-dotenv>=1.2.2",
-    "yt-dlp>=2026.6.9",
-    "curl-cffi>=0.15.0",
-    "fastapi[standard]>=0.138.2",
-    "sqlalchemy>=2.0.51",
-    "aiosqlite>=0.22.1",
-    "pydantic-settings>=2.14.2",
-    "google-api-python-client>=2.198.0",
-    "greenlet>=3.5.3",
+    "anthropic>=2.16.0",
+    "fastapi[standard]>=0.165.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
 ]
+
+[project.scripts]
+mario = "mario:main"
+
+[build-system]
+requires = ["uv_build>=0.11.28,<0.12.0"]
+build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "commitizen>=4.16.4",
-    "pre-commit>=4.6.0",
-    "pytest>=8.0.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
 ]
