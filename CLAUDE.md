@@ -5,6 +5,15 @@ Analyses how much an interviewer speaks vs their guest in a YouTube interview.
 Claude attributes speaker changes in the transcript; all arithmetic
 (durations, percentages) is done in Python, never by the model.
 
+## Project context
+Planning lives in `context/`. Read `context/current_story.md` at the start of
+every session: it holds the story in progress and its task checklist.
+- `context/current_story.md`: the one story being worked on now
+- `context/decisions.md`: decisions and their reasons, newest first
+
+Update the checklist as tasks are done. When a story is finished, add its
+decisions to `context/decisions.md`.
+
 ## Stack
 - Python 3.14, managed with uv, src layout (`src/mario/`)
 - anthropic SDK, FastAPI, Pydantic v2, pydantic-settings

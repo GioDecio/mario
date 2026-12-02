@@ -1,4 +1,5 @@
 #Custom
+.DS_Store
 cookies.txt
 
 #AI
@@ -22,6 +23,7 @@ wheels/
 
 # Transcript cache
 cache/
+data/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
