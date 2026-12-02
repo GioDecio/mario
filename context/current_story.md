@@ -13,7 +13,7 @@ As a user, I give a YouTube video id and get back its transcript as JSON.
 - [x] `TranscriptSegment` model (`src/mario/models.py`)
 - [x] Fetch with folder cache: `get_transcript` (`src/mario/transcript.py`)
 - [x] Ignore `data/` in git
-- [ ] Endpoint `GET /transcript/{video_id}` (`src/mario/app.py`)
-- [ ] Map errors to HTTP codes: invalid id → 422, transcript unavailable → 404
-- [ ] Endpoint tests with FastAPI `TestClient`, `get_transcript` faked
-- [ ] Manual check with a transcript from `data/transcripts/`
+- [x] Endpoint `GET /transcript/{video_id}` (`src/mario/app.py`)
+- [x] Map errors to HTTP codes: invalid id → 422, transcript unavailable → 404
+- [x] Endpoint tests with FastAPI `TestClient`, `get_transcript` faked
+- [x] Manual check with a transcript from `data/transcripts/`

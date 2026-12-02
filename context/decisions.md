@@ -19,3 +19,13 @@ Decisions and their reasons, newest first.
   durations.
 - Participant and analysis models were drafted and then removed: they belong to
   the speaker-analysis story.
+- The endpoint validates the id with `Path(pattern=...)`, reusing the regex from
+  `transcript.py`, so FastAPI returns 422 before any work is done.
+- Only `CouldNotRetrieveTranscript` is mapped (to 404). `ValueError` is not
+  caught: Pydantic's `ValidationError` subclasses it, and a corrupt cache file
+  must surface as a 500, not as a client error.
+- The endpoint is a plain `def`: the download blocks, and FastAPI runs sync
+  endpoints in a thread pool.
+- The API returns segments as JSON objects (standard for clients). When the
+  transcript goes to Claude it will be formatted compactly, one numbered line
+  per segment, to save tokens.
