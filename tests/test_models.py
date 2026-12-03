@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from mario.models import Transcript, TranscriptSegment
+from mario.models import OEmbedResponse, Transcript, TranscriptSegment
 
 # --- TranscriptSegment ---
 
@@ -103,3 +103,25 @@ def test_transcript_round_trips_through_json() -> None:
     transcript = Transcript(**_transcript_data())
 
     assert Transcript.model_validate_json(transcript.model_dump_json()) == transcript
+
+
+# --- OEmbedResponse ---
+
+
+def test_oembed_keeps_title_and_channel_and_ignores_the_rest() -> None:
+    reply = b'{"title": "An interview", "author_name": "A channel", "width": 200}'
+
+    oembed = OEmbedResponse.model_validate_json(reply)
+
+    assert oembed == OEmbedResponse(title="An interview", author_name="A channel")
+
+
+@pytest.mark.parametrize("missing", ["title", "author_name"])
+def test_oembed_requires_title_and_channel(missing: str) -> None:
+    data = {"title": "An interview", "author_name": "A channel"}
+    del data[missing]
+
+    with pytest.raises(ValidationError) as exc_info:
+        OEmbedResponse(**data)
+
+    assert exc_info.value.errors()[0]["loc"] == (missing,)

@@ -38,3 +38,12 @@ class Transcript(BaseModel):
     language_code: Annotated[str, Field(min_length=2)]
     is_generated: bool
     segments: Annotated[list[TranscriptSegment], Field(min_length=1)]
+
+
+class OEmbedResponse(BaseModel):
+    """The fields used from YouTube's oEmbed reply; the others are ignored."""
+
+    model_config = ConfigDict(frozen=True)
+
+    title: Annotated[str, Field(min_length=1)]
+    author_name: Annotated[str, Field(min_length=1, description="Channel name.")]

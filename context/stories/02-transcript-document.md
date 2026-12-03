@@ -48,16 +48,16 @@ so Claude does not have to guess who the host and guests are.
 
 ## Tasks
 - [x] `Transcript` model in `src/mario/models.py` (incl. `language_code`, `is_generated`)
-- [ ] `OEmbedResponse` model and `_fetch_oembed` (`urllib`, no new dependency)
-- [ ] `Settings` (pydantic-settings) in `src/mario/config.py`, shared by the API
-      and the MCP server; tests override it
-- [ ] `Settings`: replace `videos_dir` with `data_dir` (bronze/silver/gold below it)
+- [x] `OEmbedResponse` model and `_fetch_oembed` (`urllib`, no new dependency)
+- [x] `Settings` (pydantic-settings) in `src/mario/config.py`: `data_dir`, and a
+      folder per layer below it, each overridable; tests override it
 - [ ] Atomic write helper (temp file cleaned up on any failure)
 - [ ] Bronze: save captions (segments, `language_code`, `is_generated`) and oEmbed reply
 - [ ] Silver: bronze → `Transcript`
 - [ ] Gold: `format_compact(transcript)` returns header + compact lines
 - [ ] `build(video_id)` and a rebuild command for silver and gold
-- [ ] Endpoint returns silver `Transcript`; MCP `read_transcript` returns gold
+- [ ] Endpoint returns silver `Transcript`; MCP `read_transcript` returns gold;
+      both read their folders from `Settings`
 - [ ] Error mapping: no transcript / video unavailable → 404;
       `RequestBlocked` / `IpBlocked` → 503; oEmbed failure → 404
 - [ ] Move the 6 old files into captions bronze, fetch their missing fields once
