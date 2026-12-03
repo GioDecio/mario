@@ -1,24 +1,22 @@
 """Bronze layer: source replies exactly as received, never validated."""
 
+import json
+from dataclasses import asdict
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
 from youtube_transcript_api import YouTubeTranscriptApi
 
-from mario.models import TranscriptSegment
-
 OEMBED_URL = "https://www.youtube.com/oembed"
 
 
-def _fetch_from_youtube(video_id: str) -> list[TranscriptSegment]:
+def fetch_captions(video_id: str) -> bytes:
+    """Return the library's transcript (snippets, language, is_generated) as JSON."""
     transcript = YouTubeTranscriptApi().fetch(video_id)
-    return [
-        TranscriptSegment(text=s.text, start=s.start, duration=s.duration)
-        for s in transcript
-    ]
+    return json.dumps(asdict(transcript), ensure_ascii=False).encode()
 
 
-def _fetch_oembed(video_id: str) -> bytes:
+def fetch_oembed(video_id: str) -> bytes:
     """Return YouTube's oEmbed reply for the video: title and channel, as raw JSON."""
     query = urlencode(
         {"url": f"https://www.youtube.com/watch?v={video_id}", "format": "json"}

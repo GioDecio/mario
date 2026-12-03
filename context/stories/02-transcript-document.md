@@ -23,7 +23,6 @@ so Claude does not have to guess who the host and guests are.
   `is_generated`. Auto-generated captions can still carry `>>` markers
 - Title and channel come from YouTube oEmbed (public, no API key). oEmbed is
   called first (cheap); it can answer 401 when embedding is disabled
-- Every write is atomic (temp file + `os.replace`, temp removed on any failure)
 - Same layout maps to S3 prefixes (`bronze/`, `silver/`, `gold/`)
 
 ## Layer responsibilities
@@ -51,9 +50,8 @@ so Claude does not have to guess who the host and guests are.
 - [x] `OEmbedResponse` model and `_fetch_oembed` (`urllib`, no new dependency)
 - [x] `Settings` (pydantic-settings) in `src/mario/config.py`: `data_dir`, and a
       folder per layer below it, each overridable; tests override it
-- [ ] Atomic write helper (temp file cleaned up on any failure)
-- [ ] Bronze: save captions (segments, `language_code`, `is_generated`) and oEmbed reply
-- [ ] Silver: bronze → `Transcript`
+- [x] Bronze: save captions (segments, `language_code`, `is_generated`) and oEmbed reply
+- [x] Silver: bronze → `Transcript`
 - [ ] Gold: `format_compact(transcript)` returns header + compact lines
 - [ ] `build(video_id)` and a rebuild command for silver and gold
 - [ ] Endpoint returns silver `Transcript`; MCP `read_transcript` returns gold;

@@ -5,11 +5,6 @@ on the same code; remove them here once fixed.
 
 ## Open
 
-### Empty caption snippets break the whole fetch
-Found by code review, 2026-12-03. `src/mario/bronze.py`, `_fetch_from_youtube`; fixed by the silver task.
-A snippet with empty or whitespace-only text fails `TranscriptSegment`
-validation, and `GET /transcript/{id}` returns 500. Fix: skip such snippets.
-
 ### MCP tool errors are not written for the model
 Found by code review, 2026-12-03. `src/mario/mcp_server.py`, `read_transcript` (being rewritten in story 02).
 On a missing transcript the tool silently downloads from YouTube; on failure the

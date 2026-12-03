@@ -7,6 +7,12 @@ from pydantic import BaseModel, ConfigDict, Field
 VIDEO_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 
+def validate_video_id(video_id: str) -> None:
+    """Raise ValueError unless `video_id` looks like a YouTube video id."""
+    if not VIDEO_ID_PATTERN.fullmatch(video_id):
+        raise ValueError(f"invalid YouTube video id: {video_id!r}")
+
+
 class TranscriptSegment(BaseModel):
     """One caption snippet of a YouTube transcript."""
 
@@ -47,3 +53,19 @@ class OEmbedResponse(BaseModel):
 
     title: Annotated[str, Field(min_length=1)]
     author_name: Annotated[str, Field(min_length=1, description="Channel name.")]
+
+
+class RawSnippet(BaseModel):
+    """One caption snippet as saved in bronze: text may be empty or messy."""
+
+    text: str
+    start: float
+    duration: float
+
+
+class RawCaptions(BaseModel):
+    """The fields used from the captions bronze file; the others are ignored."""
+
+    language_code: str
+    is_generated: bool
+    snippets: list[RawSnippet]
