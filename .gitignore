@@ -1,4 +1,6 @@
 #Custom
+.vscode/
+prompts/
 .DS_Store
 cookies.txt
 

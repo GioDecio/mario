@@ -29,7 +29,15 @@ so Claude does not have to guess who the host and guests are.
 ## Tasks
 - [ ] `Transcript` model in `src/mario/models.py` (incl. `language_code`, `is_generated`)
 - [ ] Fetch title and channel from oEmbed (check which HTTP client is already installed)
+- [ ] `Settings` (pydantic-settings) in `src/mario/config.py` with `videos_dir`,
+      shared by the API and the MCP server; tests override it. Replaces the
+      `TRANSCRIPT_DIR = CACHE_DIR` test seam in `mcp_server.py`
 - [ ] `get_transcript` uses `data/videos/` and `Transcript`
 - [ ] Endpoint returns `Transcript`; update tests
 - [ ] `read_transcript` shows title and channel; update tests
 - [ ] One-off conversion script for the raw files
+
+### From code review (2026-12-03)
+- [ ] Atomic cache write: temp file in the same folder, then `os.replace`
+- [ ] Map errors by kind: no transcript / video unavailable → 404;
+      `RequestBlocked` / `IpBlocked` → 503 (retry later)
