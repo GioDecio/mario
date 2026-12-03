@@ -1,43 +1,53 @@
-# 02: One document per video, with title and channel
+# 02: Transcript pipeline (bronze, silver, gold) with title and channel
 
-**Status:** next (do before finishing story 03)
+**Status:** in progress (do before finishing story 03)
 **Exam domains:** tool design and MCP integration; context management
 
 As a user, I get each transcript together with the video title and channel,
 so Claude does not have to guess who the host and guests are.
 
-## Design
-- One JSON document per video in `data/videos/<video_id>.json`:
-  `{video_id, title, channel, language_code, is_generated, fetched_at,
-  segments: [{text, start, duration}]}`
-- `language_code` and `is_generated` come from the library's `FetchedTranscript`;
-  auto-generated captions usually lack punctuation and `>>` markers, which makes
-  speaker attribution harder
-- Same layout would work on S3 (`transcripts/<video_id>.json`): moving there
-  is a change of location, not of format
-- Title and channel come from YouTube oEmbed (public, no API key)
-- The old files in `data/transcripts/` stay untouched as raw data
+## Design: medallion pipeline, one video at a time
+| Layer  | Content                                              | Path                                   |
+|--------|------------------------------------------------------|----------------------------------------|
+| Bronze | source replies as received: captions, oEmbed JSON    | `data/bronze/captions/<id>.json`, `data/bronze/oembed/<id>.json` |
+| Silver | validated `Transcript` document (metadata + segments) | `data/silver/<id>.json`                |
+| Gold   | text for Claude: title/channel header + compact lines | `data/gold/<id>.txt`                   |
+
+- `build(video_id)` creates each missing layer from the one before: bronze
+  downloads, silver merges and validates, gold formats. Each step only runs if
+  its output is missing, so a rebuild of silver/gold never calls YouTube
+- A rebuild command regenerates silver and gold from bronze (e.g. after a change
+  to validation or to the compact format)
+- API reads silver; MCP server reads gold
+- Captions bronze keeps the library data: segments, `language_code`,
+  `is_generated`. Auto-generated captions can still carry `>>` markers
+- Title and channel come from YouTube oEmbed (public, no API key). oEmbed is
+  called first (cheap); it can answer 401 when embedding is disabled
+- Every write is atomic (temp file + `os.replace`, temp removed on any failure)
+- Same layout maps to S3 prefixes (`bronze/`, `silver/`, `gold/`)
 
 ## Acceptance criteria
-- A `Transcript` model holds metadata and segments
-- `get_transcript` reads and writes `Transcript` documents in `data/videos/`
-- `GET /transcript/{video_id}` returns the whole `Transcript`
-- `read_transcript` (MCP) puts title and channel above the compact lines
-- The 6 raw files are converted once into `data/videos/`, adding title and channel
+- `data/bronze`, `data/silver`, `data/gold` are filled by `build(video_id)`
+- Deleting silver or gold and rebuilding does not contact YouTube
+- `GET /transcript/{video_id}` returns the silver `Transcript`
+- `read_transcript` (MCP) returns the gold text: title and channel above the compact lines
+- The 6 old files in `data/transcripts/` become captions bronze; their missing
+  `language_code` and `is_generated` are fetched once (track list, no caption download)
 - No test calls YouTube or oEmbed
 
 ## Tasks
-- [ ] `Transcript` model in `src/mario/models.py` (incl. `language_code`, `is_generated`)
-- [ ] Fetch title and channel from oEmbed (check which HTTP client is already installed)
-- [ ] `Settings` (pydantic-settings) in `src/mario/config.py` with `videos_dir`,
-      shared by the API and the MCP server; tests override it. Replaces the
-      `TRANSCRIPT_DIR = CACHE_DIR` test seam in `mcp_server.py`
-- [ ] `get_transcript` uses `data/videos/` and `Transcript`
-- [ ] Endpoint returns `Transcript`; update tests
-- [ ] `read_transcript` shows title and channel; update tests
-- [ ] One-off conversion script for the raw files
-
-### From code review (2026-12-03)
-- [ ] Atomic cache write: temp file in the same folder, then `os.replace`
-- [ ] Map errors by kind: no transcript / video unavailable → 404;
-      `RequestBlocked` / `IpBlocked` → 503 (retry later)
+- [x] `Transcript` model in `src/mario/models.py` (incl. `language_code`, `is_generated`)
+- [x] `OEmbedResponse` model and `_fetch_oembed` (`urllib`, no new dependency)
+- [x] `Settings` (pydantic-settings) in `src/mario/config.py`, shared by the API
+      and the MCP server; tests override it
+- [ ] `Settings`: replace `videos_dir` with `data_dir` (bronze/silver/gold below it)
+- [ ] Atomic write helper (temp file cleaned up on any failure)
+- [ ] Bronze: save captions (segments, `language_code`, `is_generated`) and oEmbed reply
+- [ ] Silver: bronze → `Transcript`
+- [ ] Gold: silver → header + `format_compact`
+- [ ] `build(video_id)` and a rebuild command for silver and gold
+- [ ] Endpoint returns silver `Transcript`; MCP `read_transcript` returns gold
+- [ ] Error mapping: no transcript / video unavailable → 404;
+      `RequestBlocked` / `IpBlocked` → 503; oEmbed failure handled (decide: 404 or
+      optional title/channel)
+- [ ] Move the 6 old files into captions bronze, fetch their missing fields once

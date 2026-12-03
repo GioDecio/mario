@@ -1,18 +1,21 @@
 import json
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
-from mario import mcp_server
+from mario.config import get_settings
 from mario.mcp_server import read_transcript
 
 VIDEO_ID = "dQw4w9WgXcQ"
 
 
 @pytest.fixture
-def transcript_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setattr(mcp_server, "TRANSCRIPT_DIR", tmp_path)
-    return tmp_path
+def transcript_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    monkeypatch.setenv("MARIO_VIDEOS_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    yield tmp_path
+    get_settings.cache_clear()
 
 
 def test_read_transcript_returns_compact_lines(transcript_dir: Path) -> None:

@@ -1,8 +1,7 @@
 from mcp.server.mcpserver import MCPServer
 
-from mario.transcript import CACHE_DIR, format_compact, get_transcript
-
-TRANSCRIPT_DIR = CACHE_DIR
+from mario.config import get_settings
+from mario.transcript import format_compact, get_transcript
 
 mcp = MCPServer("mario")
 
@@ -15,7 +14,7 @@ def read_transcript(video_id: str) -> str:
     per caption snippet: `[index] start_seconds text`. Snippets are captions,
     not speaker turns: the speaker is not marked, except sometimes by `>>`.
     """
-    return format_compact(get_transcript(video_id, cache_dir=TRANSCRIPT_DIR))
+    return format_compact(get_transcript(video_id, cache_dir=get_settings().videos_dir))
 
 
 if __name__ == "__main__":
