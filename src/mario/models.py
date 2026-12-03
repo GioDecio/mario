@@ -1,8 +1,9 @@
 import re
 from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field
 
+# The id becomes a file name, so it must be validated before touching the disk.
 VIDEO_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 
@@ -27,7 +28,7 @@ class TranscriptSegment(BaseModel):
 
 
 class Transcript(BaseModel):
-    """A YouTube video's transcript with its metadata."""
+    """A YouTube video's transcript with the metadata that identifies its speakers."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -36,14 +37,4 @@ class Transcript(BaseModel):
     channel: Annotated[str, Field(min_length=1)]
     language_code: Annotated[str, Field(min_length=2)]
     is_generated: bool
-    fetched_at: AwareDatetime
-    segments: list[TranscriptSegment]
-
-
-class OEmbedResponse(BaseModel):
-    """YouTube oEmbed reply;"""
-
-    model_config = ConfigDict(frozen=True)
-
-    title: Annotated[str, Field(min_length=1)]
-    author_name: Annotated[str, Field(min_length=1)]
+    segments: Annotated[list[TranscriptSegment], Field(min_length=1)]

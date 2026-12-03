@@ -1,20 +1,19 @@
 from pathlib import Path
-from urllib.parse import urlencode
-from urllib.request import urlopen
 
 from pydantic import TypeAdapter
 from youtube_transcript_api import YouTubeTranscriptApi
 
-from mario.models import VIDEO_ID_PATTERN, OEmbedResponse, TranscriptSegment
+from mario.models import VIDEO_ID_PATTERN, TranscriptSegment
 
-OEMBED_URL = "https://www.youtube.com/oembed"
+CACHE_DIR = Path("data/transcripts")
 
 _segments = TypeAdapter(list[TranscriptSegment])
 
 
-def get_transcript(video_id: str, cache_dir: Path) -> list[TranscriptSegment]:
+def get_transcript(
+    video_id: str, cache_dir: Path = CACHE_DIR
+) -> list[TranscriptSegment]:
     """Return the transcript from the cache folder, fetching it from YouTube if missing."""
-    # The id becomes a file name, so it must be validated before touching the disk.
     if not VIDEO_ID_PATTERN.fullmatch(video_id):
         raise ValueError(f"invalid YouTube video id: {video_id!r}")
 
@@ -42,11 +41,3 @@ def _fetch_from_youtube(video_id: str) -> list[TranscriptSegment]:
         TranscriptSegment(text=s.text, start=s.start, duration=s.duration)
         for s in transcript
     ]
-
-
-def _fetch_oembed(video_id: str) -> OEmbedResponse:
-    query = urlencode(
-        {"url": f"https://www.youtube.com/watch?v={video_id}", "format": "json"}
-    )
-    with urlopen(f"{OEMBED_URL}?{query}", timeout=10) as response:
-        return OEmbedResponse.model_validate_json(response.read())

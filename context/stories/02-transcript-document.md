@@ -26,6 +26,17 @@ so Claude does not have to guess who the host and guests are.
 - Every write is atomic (temp file + `os.replace`, temp removed on any failure)
 - Same layout maps to S3 prefixes (`bronze/`, `silver/`, `gold/`)
 
+## Layer responsibilities
+- Bronze: raw replies, no validation except the video id (it becomes the file name)
+- Silver: merges captions and oEmbed into a `Transcript` (metadata: video id,
+  title, channel, `language_code`, `is_generated`; plus segments); drops empty or
+  whitespace-only snippets; collapses whitespace and newlines in the text; keeps
+  `>>` markers. All Pydantic validation happens here
+- Gold: the output of `format_compact(transcript)`, which reads silver only and
+  adds no information: title/channel header, then `[i] start text` lines with
+  `start` rounded to one decimal
+- oEmbed failure: no `Transcript` is built; the API answers 404
+
 ## Acceptance criteria
 - `data/bronze`, `data/silver`, `data/gold` are filled by `build(video_id)`
 - Deleting silver or gold and rebuilding does not contact YouTube
@@ -37,17 +48,16 @@ so Claude does not have to guess who the host and guests are.
 
 ## Tasks
 - [x] `Transcript` model in `src/mario/models.py` (incl. `language_code`, `is_generated`)
-- [x] `OEmbedResponse` model and `_fetch_oembed` (`urllib`, no new dependency)
-- [x] `Settings` (pydantic-settings) in `src/mario/config.py`, shared by the API
+- [ ] `OEmbedResponse` model and `_fetch_oembed` (`urllib`, no new dependency)
+- [ ] `Settings` (pydantic-settings) in `src/mario/config.py`, shared by the API
       and the MCP server; tests override it
 - [ ] `Settings`: replace `videos_dir` with `data_dir` (bronze/silver/gold below it)
 - [ ] Atomic write helper (temp file cleaned up on any failure)
 - [ ] Bronze: save captions (segments, `language_code`, `is_generated`) and oEmbed reply
 - [ ] Silver: bronze → `Transcript`
-- [ ] Gold: silver → header + `format_compact`
+- [ ] Gold: `format_compact(transcript)` returns header + compact lines
 - [ ] `build(video_id)` and a rebuild command for silver and gold
 - [ ] Endpoint returns silver `Transcript`; MCP `read_transcript` returns gold
 - [ ] Error mapping: no transcript / video unavailable → 404;
-      `RequestBlocked` / `IpBlocked` → 503; oEmbed failure handled (decide: 404 or
-      optional title/channel)
+      `RequestBlocked` / `IpBlocked` → 503; oEmbed failure → 404
 - [ ] Move the 6 old files into captions bronze, fetch their missing fields once
