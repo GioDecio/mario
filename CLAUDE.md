@@ -6,13 +6,16 @@ Claude attributes speaker changes in the transcript; all arithmetic
 (durations, percentages) is done in Python, never by the model.
 
 ## Project context
-Planning lives in `context/`. Read `context/current_story.md` at the start of
-every session: it holds the story in progress and its task checklist.
-- `context/current_story.md`: the one story being worked on now
+Planning lives in `context/`. At the start of every session read
+`context/current_story.md` and the story it points to.
+- `context/stories/NN-name.md`: one file per story, with status, acceptance
+  criteria and task checklist
+- `context/current_story.md`: link to the story being worked on now
 - `context/decisions.md`: decisions and their reasons, newest first
 
-Update the checklist as tasks are done. When a story is finished, add its
-decisions to `context/decisions.md`.
+Update the checklist as tasks are done. When a story is finished, set its
+status to done, add its decisions to `context/decisions.md`, and point
+`current_story.md` to the next story.
 
 ## Stack
 - Python 3.14, managed with uv, src layout (`src/mario/`)

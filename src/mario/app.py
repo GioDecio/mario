@@ -10,7 +10,7 @@ app = FastAPI()
 
 
 @app.get("/transcript/{video_id}")
-def read_transcript(
+def transcript_endpoint(
     video_id: Annotated[str, Path(pattern=VIDEO_ID_PATTERN.pattern)],
 ) -> list[TranscriptSegment]:
     try:

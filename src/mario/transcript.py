@@ -31,6 +31,14 @@ def get_transcript(
     return segments
 
 
+def format_compact(segments: list[TranscriptSegment]) -> str:
+    """Render segments for a prompt, one line each: `[index] start text`."""
+    return "\n".join(
+        f"[{i}] {s.start:.1f} {' '.join(s.text.split())}"
+        for i, s in enumerate(segments)
+    )
+
+
 def _fetch_from_youtube(video_id: str) -> list[TranscriptSegment]:
     transcript = YouTubeTranscriptApi().fetch(video_id)
     return [
