@@ -2,6 +2,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from mario.config import get_settings
+from mario.pipeline import ingest_video as pl_ingest_video
 from mario.pipeline import load_gold
 
 mcp = MCPServer("mario")
@@ -12,6 +13,14 @@ def read_transcript(video_id: str) -> str:
     """Return the saved transcript of an ingested YouTube video. Never downloads."""
     settings = get_settings()
     return load_gold(video_id, settings)
+
+
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, open_world_hint=True))
+def ingest_video(video_id: str) -> str:
+    """Download and save the transcript of a YouTube video."""
+    settings = get_settings()
+    transcript = pl_ingest_video(video_id, settings)
+    return f"Saved {transcript.video_id}: {transcript.title} ({transcript.channel})"
 
 
 if __name__ == "__main__":

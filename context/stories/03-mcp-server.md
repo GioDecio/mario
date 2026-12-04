@@ -56,7 +56,7 @@ An empty search result is a success with no hits, not an error.
 - [x] Fix the hidden `.venv` problem so the server starts
 - [x] `read_transcript` without pagination, annotated as read-only
 - [ ] Structured error model and mapping
-- [ ] `ingest_video`
+- [x] `ingest_video`
 - [ ] `search_transcripts`
 - [ ] Pagination for `read_transcript`
 - [ ] Catalogue resource
