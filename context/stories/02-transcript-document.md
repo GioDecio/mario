@@ -52,7 +52,7 @@ so Claude does not have to guess who the host and guests are.
       folder per layer below it, each overridable; tests override it
 - [x] Bronze: save captions (segments, `language_code`, `is_generated`) and oEmbed reply
 - [x] Silver: bronze → `Transcript`
-- [ ] Gold: `format_compact(transcript)` returns header + compact lines
+- [x] Gold: `format_compact(transcript)` returns header + compact lines
 - [ ] `build(video_id)` and a rebuild command for silver and gold
 - [ ] Endpoint returns silver `Transcript`; MCP `read_transcript` returns gold;
       both read their folders from `Settings`

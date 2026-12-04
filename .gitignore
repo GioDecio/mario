@@ -3,6 +3,7 @@
 prompts/
 .DS_Store
 cookies.txt
+scratch/
 
 #AI
 CLAUDE.local.md

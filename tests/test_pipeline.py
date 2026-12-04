@@ -43,15 +43,16 @@ def fake_fetches(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return calls
 
 
-def test_build_fills_bronze_and_silver(
-    settings: Settings, fake_fetches: list[str]
-) -> None:
+def test_build_fills_every_layer(settings: Settings, fake_fetches: list[str]) -> None:
     build(VIDEO_ID, settings)
 
     bronze = settings.bronze_dir
     assert (bronze / "oembed" / f"{VIDEO_ID}.json").read_bytes() == OEMBED
     assert (bronze / "captions" / f"{VIDEO_ID}.json").read_bytes() == CAPTIONS
     assert load_silver(VIDEO_ID, settings).title == "An interview"
+    gold = (settings.gold_dir / f"{VIDEO_ID}.txt").read_text()
+    assert gold.startswith("Title: An interview\nChannel: A channel\n")
+    assert gold.endswith("[0] 0.0 Hello")
     assert fake_fetches == ["oembed", "captions"]
 
 
@@ -99,3 +100,16 @@ def test_build_rejects_invalid_id(
         build(bad_id, settings)
 
     assert fake_fetches == []
+
+
+def test_deleted_gold_is_rebuilt_without_fetching(
+    settings: Settings, fake_fetches: list[str]
+) -> None:
+    build(VIDEO_ID, settings)
+    gold_file = settings.gold_dir / f"{VIDEO_ID}.txt"
+    gold_file.unlink()
+
+    build(VIDEO_ID, settings)
+
+    assert gold_file.exists()
+    assert fake_fetches == ["oembed", "captions"]
