@@ -5,7 +5,7 @@ import pytest
 
 from mario import pipeline
 from mario.config import Settings
-from mario.pipeline import build, load_silver
+from mario.pipeline import ingest_video, load_silver
 
 VIDEO_ID = "dQw4w9WgXcQ"
 OEMBED = b'{"title": "An interview", "author_name": "A channel"}'
@@ -43,8 +43,8 @@ def fake_fetches(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return calls
 
 
-def test_build_fills_every_layer(settings: Settings, fake_fetches: list[str]) -> None:
-    build(VIDEO_ID, settings)
+def test_ingest_fills_every_layer(settings: Settings, fake_fetches: list[str]) -> None:
+    ingest_video(VIDEO_ID, settings)
 
     bronze = settings.bronze_dir
     assert (bronze / "oembed" / f"{VIDEO_ID}.json").read_bytes() == OEMBED
@@ -56,22 +56,23 @@ def test_build_fills_every_layer(settings: Settings, fake_fetches: list[str]) ->
     assert fake_fetches == ["oembed", "captions"]
 
 
-def test_second_build_does_not_fetch(
+def test_second_ingest_does_not_fetch(
     settings: Settings, fake_fetches: list[str]
 ) -> None:
-    build(VIDEO_ID, settings)
-    build(VIDEO_ID, settings)
+    first = ingest_video(VIDEO_ID, settings)
+    second = ingest_video(VIDEO_ID, settings)
 
+    assert first == second == load_silver(VIDEO_ID, settings)
     assert fake_fetches == ["oembed", "captions"]
 
 
 def test_deleted_silver_is_rebuilt_without_fetching(
     settings: Settings, fake_fetches: list[str]
 ) -> None:
-    build(VIDEO_ID, settings)
+    ingest_video(VIDEO_ID, settings)
     (settings.silver_dir / f"{VIDEO_ID}.json").unlink()
 
-    build(VIDEO_ID, settings)
+    ingest_video(VIDEO_ID, settings)
 
     assert load_silver(VIDEO_ID, settings).channel == "A channel"
     assert fake_fetches == ["oembed", "captions"]
@@ -86,18 +87,18 @@ def test_oembed_failure_writes_nothing(
     monkeypatch.setattr(pipeline.bronze, "fetch_oembed", failing)
 
     with pytest.raises(OSError):
-        build(VIDEO_ID, settings)
+        ingest_video(VIDEO_ID, settings)
 
     assert fake_fetches == []
     assert not settings.data_dir.joinpath("bronze").exists()
 
 
 @pytest.mark.parametrize("bad_id", ["", "short", "../../etc/x", "dQw4w9WgX/Q"])
-def test_build_rejects_invalid_id(
+def test_ingest_rejects_invalid_id(
     settings: Settings, fake_fetches: list[str], bad_id: str
 ) -> None:
     with pytest.raises(ValueError, match="invalid YouTube video id"):
-        build(bad_id, settings)
+        ingest_video(bad_id, settings)
 
     assert fake_fetches == []
 
@@ -105,11 +106,25 @@ def test_build_rejects_invalid_id(
 def test_deleted_gold_is_rebuilt_without_fetching(
     settings: Settings, fake_fetches: list[str]
 ) -> None:
-    build(VIDEO_ID, settings)
+    ingest_video(VIDEO_ID, settings)
     gold_file = settings.gold_dir / f"{VIDEO_ID}.txt"
     gold_file.unlink()
 
-    build(VIDEO_ID, settings)
+    ingest_video(VIDEO_ID, settings)
 
     assert gold_file.exists()
     assert fake_fetches == ["oembed", "captions"]
+
+
+def test_rebuilt_silver_also_rebuilds_gold(
+    settings: Settings, fake_fetches: list[str]
+) -> None:
+    ingest_video(VIDEO_ID, settings)
+    oembed_file = settings.bronze_dir / "oembed" / f"{VIDEO_ID}.json"
+    oembed_file.write_bytes(b'{"title": "A new title", "author_name": "A channel"}')
+    (settings.silver_dir / f"{VIDEO_ID}.json").unlink()
+
+    ingest_video(VIDEO_ID, settings)
+
+    gold = (settings.gold_dir / f"{VIDEO_ID}.txt").read_text()
+    assert gold.startswith("Title: A new title\n")

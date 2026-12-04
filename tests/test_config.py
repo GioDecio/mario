@@ -47,3 +47,10 @@ def test_one_layer_can_be_overridden(
 
     assert settings.gold_dir == tmp_path / "elsewhere"
     assert settings.bronze_dir == tmp_path / "data" / "bronze"
+
+
+def test_other_keys_in_env_file_are_ignored(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text("SOME_OTHER_API_KEY=fake\n")
+
+    Settings(_env_file=env_file)

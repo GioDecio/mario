@@ -2,6 +2,31 @@
 
 Decisions and their reasons, newest first.
 
+## 2026-12-04: transcript pipeline (story 02)
+
+- Layers on disk: bronze (source replies), silver (validated `Transcript`),
+  gold (text for Claude). One folder per layer, mapping 1:1 to S3 prefixes.
+  Replaces the single document in `data/videos/` decided on 2026-12-02.
+- All validation happens in silver; gold only formats silver.
+- Title and channel come from oEmbed, so Claude does not guess the speakers.
+- HTTP error mapping, a GET endpoint and migrating old files were cut: not
+  exam topics.
+- `.env` may hold other tools' keys: `Settings` ignores them and hides input
+  values in validation errors.
+- pytest sets `pythonpath = ["src"]`: macOS keeps hiding `.venv`, and Python
+  3.14 skips hidden `.pth` files.
+
+## 2026-12-04: ingestion entry point
+
+- `POST /transcript/{video_id}` ingests, because it writes. No GET until a
+  client that cannot read the files needs one.
+- `ingest_video` returns the silver `Transcript`, so callers do not depend on a
+  hidden "build, then load" order.
+- A rewritten layer forces the later ones to be rewritten (flags, not file
+  dates, which would be fragile on object storage). Known limit: a crash between
+  silver and gold leaves the old gold.
+- The `Makefile` only calls the API; it holds no logic.
+
 ## 2026-12-02: MCP server and storage
 
 - `mcp` 2.x: the server class is `MCPServer` (`mcp.server.mcpserver`), not FastMCP.

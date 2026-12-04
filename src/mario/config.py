@@ -19,7 +19,13 @@ class Settings(BaseSettings):
     e.g. MARIO_GOLD_DIR.
     """
 
-    model_config = SettingsConfigDict(env_prefix="MARIO_", env_file=".env")
+    # .env is shared with other tools: ignore their keys, and never echo values.
+    model_config = SettingsConfigDict(
+        env_prefix="MARIO_",
+        env_file=".env",
+        extra="ignore",
+        hide_input_in_errors=True,
+    )
 
     data_dir: Path = PROJECT_ROOT / "data"
     bronze_dir: Path
