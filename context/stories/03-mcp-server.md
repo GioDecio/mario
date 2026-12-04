@@ -53,8 +53,8 @@ An empty search result is a success with no hits, not an error.
 
 ## Tasks
 - [x] Add dependency `mcp[cli]` (mcp 2.x: `MCPServer`)
-- [ ] Fix the hidden `.venv` problem so the server starts (see `issues.md`)
-- [ ] `read_transcript` without pagination, annotated as read-only
+- [x] Fix the hidden `.venv` problem so the server starts
+- [x] `read_transcript` without pagination, annotated as read-only
 - [ ] Structured error model and mapping
 - [ ] `ingest_video`
 - [ ] `search_transcripts`

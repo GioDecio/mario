@@ -21,8 +21,8 @@ report at the first check that fails.
 3. Run `git status` and `git branch --show-current`. If there are uncommitted
    changes, list them and ask what to do with them.
 4. Run `find .venv -flags +hidden | wc -l`. Anything above 0 means macOS has
-   hidden `.venv` again and `import mario` will fail: point to `issues.md` and
-   ask before rebuilding it.
+   hidden `.venv` again and `import mario` will fail: say so and ask before
+   rebuilding it.
 5. Run `uv sync` and `uv run pytest`.
 
 ## Start
