@@ -5,7 +5,7 @@ import pytest
 
 from mario import pipeline
 from mario.config import Settings
-from mario.pipeline import ingest_video, load_silver
+from mario.pipeline import ingest_video, load_gold, load_silver
 
 VIDEO_ID = "dQw4w9WgXcQ"
 OEMBED = b'{"title": "An interview", "author_name": "A channel"}'
@@ -128,3 +128,21 @@ def test_rebuilt_silver_also_rebuilds_gold(
 
     gold = (settings.gold_dir / f"{VIDEO_ID}.txt").read_text()
     assert gold.startswith("Title: A new title\n")
+
+
+def test_load_gold_returns_the_saved_text(
+    settings: Settings, fake_fetches: list[str]
+) -> None:
+    ingest_video(VIDEO_ID, settings)
+
+    assert "[0] 0.0 Hello" in load_gold(VIDEO_ID, settings)
+
+
+def test_load_gold_never_downloads_or_writes(
+    settings: Settings, fake_fetches: list[str]
+) -> None:
+    with pytest.raises(FileNotFoundError):
+        load_gold(VIDEO_ID, settings)
+
+    assert fake_fetches == []
+    assert list(settings.data_dir.iterdir()) == []

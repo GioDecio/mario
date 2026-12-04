@@ -27,6 +27,12 @@ def load_silver(video_id: str, settings: Settings) -> Transcript:
     return Transcript.model_validate_json(_silver_path(video_id, settings).read_bytes())
 
 
+def load_gold(video_id: str, settings: Settings) -> str:
+    """Read the video's gold text; raises FileNotFoundError if not ingested."""
+    validate_video_id(video_id)
+    return _gold_path(video_id, settings).read_text(encoding="utf-8")
+
+
 def _ensure_bronze(video_id: str, settings: Settings) -> bool:
     """Download the source replies if either is missing; return whether it did."""
     captions_file = _captions_path(video_id, settings)
