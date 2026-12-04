@@ -1,6 +1,6 @@
 # 02: Transcript pipeline (bronze, silver, gold) with title and channel
 
-**Status:** in progress (do before finishing story 03)
+**Status:** done (2026-12-04)
 **Exam domains:** tool design and MCP integration; context management
 
 As a user, I get each transcript together with the video title and channel,
@@ -13,12 +13,12 @@ so Claude does not have to guess who the host and guests are.
 | Silver | validated `Transcript` document (metadata + segments) | `data/silver/<id>.json`                |
 | Gold   | text for Claude: title/channel header + compact lines | `data/gold/<id>.txt`                   |
 
-- `build(video_id)` creates each missing layer from the one before: bronze
-  downloads, silver merges and validates, gold formats. Each step only runs if
-  its output is missing, so a rebuild of silver/gold never calls YouTube
-- A rebuild command regenerates silver and gold from bronze (e.g. after a change
-  to validation or to the compact format)
-- API reads silver; MCP server reads gold
+- `ingest_video(video_id)` creates each layer from the one before: bronze
+  downloads, silver merges and validates, gold formats. A step runs if its output
+  is missing or the layer before it was just rewritten, so rebuilding silver or
+  gold never calls YouTube
+- To rebuild, delete the silver (or gold) file and ingest again
+- API ingests and returns silver; MCP server reads gold (story 03)
 - Captions bronze keeps the library data: segments, `language_code`,
   `is_generated`. Auto-generated captions can still carry `>>` markers
 - Title and channel come from YouTube oEmbed (public, no API key). oEmbed is
@@ -34,15 +34,14 @@ so Claude does not have to guess who the host and guests are.
 - Gold: the output of `format_compact(transcript)`, which reads silver only and
   adds no information: title/channel header, then `[i] start text` lines with
   `start` rounded to one decimal
-- oEmbed failure: no `Transcript` is built; the API answers 404
+- oEmbed failure: no `Transcript` is built
 
 ## Acceptance criteria
-- `data/bronze`, `data/silver`, `data/gold` are filled by `build(video_id)`
-- Deleting silver or gold and rebuilding does not contact YouTube
-- `GET /transcript/{video_id}` returns the silver `Transcript`
-- `read_transcript` (MCP) returns the gold text: title and channel above the compact lines
-- The 6 old files in `data/transcripts/` become captions bronze; their missing
-  `language_code` and `is_generated` are fetched once (track list, no caption download)
+- `data/bronze`, `data/silver`, `data/gold` are filled by `ingest_video(video_id)`
+- Deleting silver or gold and ingesting again does not contact YouTube
+- Rewriting silver also rewrites gold
+- `POST /transcript/{video_id}` ingests the video and returns the silver `Transcript`
+- `make run` and `make build VIDEO=<id>` do the above from the terminal
 - No test calls YouTube or oEmbed
 
 ## Tasks
@@ -53,9 +52,11 @@ so Claude does not have to guess who the host and guests are.
 - [x] Bronze: save captions (segments, `language_code`, `is_generated`) and oEmbed reply
 - [x] Silver: bronze → `Transcript`
 - [x] Gold: `format_compact(transcript)` returns header + compact lines
-- [ ] `build(video_id)` and a rebuild command for silver and gold
-- [ ] Endpoint returns silver `Transcript`; MCP `read_transcript` returns gold;
-      both read their folders from `Settings`
-- [ ] Error mapping: no transcript / video unavailable → 404;
-      `RequestBlocked` / `IpBlocked` → 503; oEmbed failure → 404
-- [ ] Move the 6 old files into captions bronze, fetch their missing fields once
+- [x] `ingest_video(video_id)`, rewriting later layers when an earlier one changes
+- [x] `POST /transcript/{video_id}` returns silver `Transcript`
+- [x] `Makefile` with `run` and `build`
+
+## Out of scope (not exam topics)
+HTTP error mapping, a GET endpoint, and migrating the old files in
+`data/transcripts/` (ingest them again if needed). MCP `read_transcript`
+moved to story 03.

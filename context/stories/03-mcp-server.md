@@ -1,31 +1,63 @@
-# 03: MCP server over the saved transcripts
+# 03: MCP server with well-described tools and structured errors
 
-**Status:** paused (waiting for story 02)
-**Exam domains:** tool design and MCP integration; context management (agentic retrieval)
+**Status:** in progress
+**Exam exercise:** 1, multi-tool agent (section 8): tool definitions and structured errors
+**Exam domains:** tool design and MCP integration; context management and reliability
 
-As a user, in Claude Code I can ask questions about the content of saved
-interviews (summaries, what a guest said, which interviews mention X).
+As a user, in Claude Code I can ingest an interview and ask questions about
+saved ones (summaries, what a guest said, which interviews mention X). When
+something fails, Claude knows whether to retry, fix its input or tell me.
 No speaking-time arithmetic here: that belongs to story 04.
 
+## Surface
+| Name | Kind | Does | Writes |
+|---|---|---|---|
+| catalogue | resource | saved videos: id, title, channel, language | no |
+| `ingest_video` | tool | calls the pipeline for one video | yes |
+| `read_transcript` | tool | gold text of one video, paged | no |
+| `search_transcripts` | tool | keyword hits across saved videos | no |
+
+`read_transcript` and `search_transcripts` are deliberately close: their
+descriptions must make Claude pick the right one.
+
+## Error shape
+Every failing tool call is marked as an error and carries:
+- `errorCategory`: `transient`, `validation` or `permission`
+- `isRetryable`: boolean
+- `message`: what happened and what to do next, with no secrets or raw traces
+
+| Case | Category | Retryable |
+|---|---|---|
+| malformed video id, page out of range | validation | no |
+| video not ingested yet | validation | no (message says to ingest it) |
+| no captions, video unavailable | validation | no |
+| embedding disabled (oEmbed 401) | permission | no |
+| `RequestBlocked` / `IpBlocked` | permission | no |
+| network timeout, YouTube server error | transient | yes |
+
+An empty search result is a success with no hits, not an error.
+
 ## Acceptance criteria
-- Claude Code lists the server under `/mcp` with three tools
-- `list_transcripts` returns the saved videos (from `Settings.videos_dir`)
-- `read_transcript` returns a compact transcript, one line per segment: `[index] start text`
-- `search_transcripts` finds a keyword (case-insensitive) across all transcripts and
-  returns video id, segment index, start and text, with a cap on the number of hits
-- `read_transcript` pages long transcripts (e.g. by minute range) so one call
-  stays well under Claude Code's MCP output limit (`MAX_MCP_OUTPUT_TOKENS`,
-  about 25k tokens by default); the reply says which part it is and how much
-  is left
+- Claude Code lists the server under `/mcp` with three tools and the catalogue resource
+- Each description says when to use the tool, its inputs, its limits and when to use another
+- `read_transcript` returns the gold text and pages long transcripts, staying
+  well under `MAX_MCP_OUTPUT_TOKENS` (about 25k); the reply says which part it
+  is and how much is left
+- `read_transcript` never downloads
+- `search_transcripts` is case-insensitive, returns video id, segment index,
+  start and text, with a cap on the number of hits
+- Every row of the error table has a test
+- In Claude Code, a manual check shows Claude choosing the right tool and
+  reacting correctly to a validation and a transient error
 - No test calls YouTube or reads `data/`
 
 ## Tasks
-- [x] Add dependency `mcp[cli]` (mcp 2.x: `MCPServer`, formerly FastMCP)
-- [x] `format_compact(segments)` in `src/mario/transcript.py`
-- [ ] `src/mario/mcp_server.py` with `MCPServer`: `list_transcripts`, `read_transcript` (done),
-      `search_transcripts`
-- [ ] Pagination for `read_transcript`; the 29-minute `xdmdGTrJ2nI` is already
-      close to the limit
-- [ ] Tool descriptions written for the model (when to use each tool)
-- [ ] Tests calling the tool functions directly with a `tmp_path` folder
-- [ ] Register the server in `.mcp.json` and try it on the saved transcripts
+- [x] Add dependency `mcp[cli]` (mcp 2.x: `MCPServer`)
+- [ ] Fix the hidden `.venv` problem so the server starts (see `issues.md`)
+- [ ] `read_transcript` without pagination, annotated as read-only
+- [ ] Structured error model and mapping
+- [ ] `ingest_video`
+- [ ] `search_transcripts`
+- [ ] Pagination for `read_transcript`
+- [ ] Catalogue resource
+- [ ] Tool descriptions, then the manual check in Claude Code
