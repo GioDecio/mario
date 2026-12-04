@@ -22,9 +22,12 @@ step that fails; do not work around it.
    The message follows Conventional Commits (enforced by commitizen).
    Do not add `Co-Authored-By` or any other attribution line to commit or
    merge messages.
-6. Commit.
-7. Switch to `main` and merge the branch with `git merge --no-ff`. On a
-   conflict, run `git merge --abort` and report the conflicting files.
+6. Commit. If it fails (for example in a git hook), stop and report: never use
+   `--no-verify`. If a hook changed files, show the changes and go back to step 4.
+7. Only after confirming that the commit succeeded and that
+   `git log main..HEAD --oneline` lists at least one commit, switch to `main` and
+   merge the branch with `git merge --no-ff`. Chain dependent git commands with
+   `&&`. On a conflict, run `git merge --abort` and report the conflicting files.
 8. Run `uv run pytest` again on `main` and report the result.
 9. Print the push command for the user to run. Never run `git push`.
 
