@@ -7,7 +7,7 @@
 As a user, in Claude Code I can ingest an interview and ask questions about
 saved ones (summaries, what a guest said, which interviews mention X). When
 something fails, Claude knows whether to retry, fix its input or tell me.
-No speaking-time arithmetic here: that belongs to story 04.
+No speaking-time arithmetic here.
 
 ## Surface
 | Name | Kind | Does | Writes |

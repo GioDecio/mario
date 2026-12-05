@@ -12,5 +12,3 @@ entry when it changes; history is in git.
 - `mcp` 2.x: the server class is `MCPServer`, not FastMCP.
 - MCP answers questions about content; arithmetic stays in Python. Retrieval is
   agentic (Claude calls tools), no embeddings.
-- The speaker analysis schema needs `unknown`, `evidence` and `confidence`
-  (story 04): Claude can tell when it cannot attribute a passage.
