@@ -48,7 +48,7 @@ An empty search result is a success with no hits, not an error.
   start and text, with a cap on the number of hits
 - Every row of the error table has a test
 - In Claude Code, a manual check shows Claude choosing the right tool and
-  reacting correctly to a validation and a transient error
+  reacting correctly to a validation, a transient and a permission error
 - No test calls YouTube or reads `data/`
 
 ## Tasks
