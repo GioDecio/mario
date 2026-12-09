@@ -37,6 +37,11 @@ Every failing tool call is marked as an error and carries:
 
 An empty search result is a success with no hits, not an error.
 
+Exception: a missing or wrongly typed argument is rejected by `mcp` before the
+tool runs, so it has no `errorCategory`. Its message names the argument.
+
+`internal` (not retryable) covers our own failures, such as a corrupt file.
+
 ## Acceptance criteria
 - Claude Code lists the server under `/mcp` with three tools and the catalogue resource
 - Each description says when to use the tool, its inputs, its limits and when to use another
@@ -55,7 +60,7 @@ An empty search result is a success with no hits, not an error.
 - [x] Add dependency `mcp[cli]` (mcp 2.x: `MCPServer`)
 - [x] Fix the hidden `.venv` problem so the server starts
 - [x] `read_transcript` without pagination, annotated as read-only
-- [ ] Structured error model and mapping
+- [x] Structured error model and mapping
 - [x] `ingest_video`
 - [ ] `search_transcripts`
 - [ ] Pagination for `read_transcript`

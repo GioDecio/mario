@@ -7,10 +7,14 @@ from pydantic import BaseModel, ConfigDict, Field
 VIDEO_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 
+class MalformedVideoId(ValueError):
+    """The text given is not shaped like a YouTube video id."""
+
+
 def validate_video_id(video_id: str) -> None:
-    """Raise ValueError unless `video_id` looks like a YouTube video id."""
+    """Raise MalformedVideoId unless `video_id` looks like a YouTube video id."""
     if not VIDEO_ID_PATTERN.fullmatch(video_id):
-        raise ValueError(f"invalid YouTube video id: {video_id!r}")
+        raise MalformedVideoId(f"invalid YouTube video id: {video_id!r}")
 
 
 class TranscriptSegment(BaseModel):
