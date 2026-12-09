@@ -5,7 +5,7 @@
 **Exam domains:** tool design and MCP integration; context management and reliability
 
 As a user, in Claude Code I can ingest an interview and ask questions about
-saved ones (summaries, what a guest said, which interviews mention X). When
+saved ones (summaries, what a guest said). When
 something fails, Claude knows whether to retry, fix its input or tell me.
 No speaking-time arithmetic here.
 
@@ -15,9 +15,9 @@ No speaking-time arithmetic here.
 | catalogue | resource | saved videos: id, title, channel, language | no |
 | `ingest_video` | tool | calls the pipeline for one video | yes |
 | `read_transcript` | tool | gold text of one video, paged | no |
-| `search_transcripts` | tool | keyword hits across saved videos | no |
+| `get_video_info` | tool | metadata of one saved video, no text | no |
 
-`read_transcript` and `search_transcripts` are deliberately close: their
+`read_transcript` and `get_video_info` are deliberately close: their
 descriptions must make Claude pick the right one.
 
 ## Error shape
@@ -35,8 +35,6 @@ Every failing tool call is marked as an error and carries:
 | `RequestBlocked` / `IpBlocked` | permission | no |
 | network timeout, YouTube server error | transient | yes |
 
-An empty search result is a success with no hits, not an error.
-
 Exception: a missing or wrongly typed argument is rejected by `mcp` before the
 tool runs, so it has no `errorCategory`. Its message names the argument.
 
@@ -49,8 +47,7 @@ tool runs, so it has no `errorCategory`. Its message names the argument.
   well under `MAX_MCP_OUTPUT_TOKENS` (about 25k); the reply says which part it
   is and how much is left
 - `read_transcript` never downloads
-- `search_transcripts` is case-insensitive, returns video id, segment index,
-  start and text, with a cap on the number of hits
+- `get_video_info` never downloads
 - Every row of the error table has a test
 - In Claude Code, a manual check shows Claude choosing the right tool and
   reacting correctly to a validation, a transient and a permission error
@@ -62,7 +59,7 @@ tool runs, so it has no `errorCategory`. Its message names the argument.
 - [x] `read_transcript` without pagination, annotated as read-only
 - [x] Structured error model and mapping
 - [x] `ingest_video`
-- [ ] `search_transcripts`
+- [x] `get_video_info`
 - [ ] Pagination for `read_transcript`
 - [ ] Catalogue resource
 - [ ] Tool descriptions, then the manual check in Claude Code
