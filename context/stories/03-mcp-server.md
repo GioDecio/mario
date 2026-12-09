@@ -65,7 +65,7 @@ tool runs, so it has no `errorCategory`. Its message names the argument.
 - [x] `ingest_video`
 - [x] `get_video_info`
 - [x] Tool descriptions
-- [ ] Manual check in Claude Code: right tool, right reaction to a validation, a transient and a permission error
+- [x] Manual check in Claude Code: right tool, right reaction to a validation, a transient and a permission error
 - [ ] Agent loop with `stop_reason`
 - [ ] Error handling in the agent, one test per category
 - [ ] Ingest cap per session: hook and escalation
