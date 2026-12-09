@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     silver_dir: Path
     gold_dir: Path
 
+    agent_model: str = "claude-sonnet-5-5"
+    agent_max_tokens: int = 4096
+
     @model_validator(mode="before")
     @classmethod
     def _default_layer_dirs(cls, values: dict[str, Any]) -> dict[str, Any]:
