@@ -8,6 +8,7 @@ from mcp_types import TextContent
 from youtube_transcript_api import IpBlocked
 
 from mario import mcp_server
+from mario.models import Transcript, TranscriptSegment
 
 
 def parse_failure(text: str) -> dict[str, Any]:
@@ -62,5 +63,47 @@ async def test_tools_keep_their_name_and_parameter_after_decoration() -> None:
     async with Client(mcp_server.mcp) as client:
         tools = {tool.name: tool for tool in (await client.list_tools()).tools}
 
-    assert set(tools) == {"read_transcript", "ingest_video"}
+    assert set(tools) == {"read_transcript", "ingest_video", "get_video_info"}
     assert "video_id" in tools["read_transcript"].input_schema["properties"]
+
+
+@pytest.mark.anyio
+async def test_get_video_info_returns_metadata_and_segment_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    transcript = Transcript(
+        video_id="dQw4w9WgXcQ",
+        title="A title",
+        channel="A channel",
+        language_code="en",
+        is_generated=True,
+        segments=[TranscriptSegment(text="hi", start=0, duration=1)],
+    )
+    monkeypatch.setattr(mcp_server, "load_silver", lambda *_args: transcript)
+
+    is_error, text = await call("get_video_info", {"video_id": "dQw4w9WgXcQ"})
+
+    assert not is_error
+    assert json.loads(text) == {
+        "video_id": "dQw4w9WgXcQ",
+        "title": "A title",
+        "channel": "A channel",
+        "language_code": "en",
+        "is_generated": True,
+        "segment_count": 1,
+    }
+
+
+@pytest.mark.anyio
+async def test_get_video_info_reports_a_missing_video_as_validation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(mcp_server, "load_silver", raises(FileNotFoundError()))
+
+    is_error, text = await call("get_video_info", {"video_id": "dQw4w9WgXcQ"})
+
+    assert is_error
+    failure = parse_failure(text)
+    assert failure["errorCategory"] == "validation"
+    assert failure["isRetryable"] is False
+    assert "ingest_video" in failure["message"]

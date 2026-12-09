@@ -50,6 +50,23 @@ class Transcript(BaseModel):
     segments: Annotated[list[TranscriptSegment], Field(min_length=1)]
 
 
+class VideoInfo(BaseModel):
+    """A saved video's metadata and the size of its transcript, without the segments."""
+
+    model_config = ConfigDict(frozen=True)
+
+    video_id: str
+    title: str
+    channel: str
+    language_code: Annotated[str, Field(description="Caption language, e.g. 'en'.")]
+    is_generated: Annotated[
+        bool, Field(description="True if the captions are auto-generated.")
+    ]
+    segment_count: Annotated[
+        int, Field(ge=0, description="Number of caption segments in the transcript.")
+    ]
+
+
 class OEmbedResponse(BaseModel):
     """The fields used from YouTube's oEmbed reply; the others are ignored."""
 
