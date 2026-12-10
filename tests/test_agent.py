@@ -1,0 +1,136 @@
+from types import SimpleNamespace
+from typing import Self
+from unittest.mock import AsyncMock
+
+import pytest
+
+from mario import agent
+
+
+def text_block(text: str) -> SimpleNamespace:
+    """Build a fake Claude text block."""
+    return SimpleNamespace(type="text", text=text)
+
+
+def tool_use_block(
+    block_id: str, name: str, tool_input: dict[str, str]
+) -> SimpleNamespace:
+    """Build a fake Claude tool_use block."""
+    return SimpleNamespace(type="tool_use", id=block_id, name=name, input=tool_input)
+
+
+def fake_response(stop_reason: str, *blocks: SimpleNamespace) -> SimpleNamespace:
+    """Build a fake Claude response with a stop_reason and some content blocks."""
+    return SimpleNamespace(stop_reason=stop_reason, content=list(blocks))
+
+
+def fake_anthropic(*responses: SimpleNamespace) -> SimpleNamespace:
+    """Build a fake Anthropic client that returns the given responses in order."""
+    create = AsyncMock(side_effect=list(responses))
+    return SimpleNamespace(messages=SimpleNamespace(create=create))
+
+
+class FakeMcpClient:
+    """Stand in for the MCP Client: no subprocess, one tool, canned results."""
+
+    def __init__(self, *results: str) -> None:
+        tool = SimpleNamespace(
+            name="get_video_info",
+            description="Fake tool.",
+            input_schema={"type": "object"},
+        )
+        self.list_tools = AsyncMock(return_value=SimpleNamespace(tools=[tool]))
+        self.call_tool = AsyncMock(
+            side_effect=[
+                SimpleNamespace(content=[text_block(text)], is_error=False)
+                for text in results
+            ]
+        )
+
+    async def __aenter__(self) -> Self:
+        return self
+
+    async def __aexit__(self, *exc_info: object) -> None:
+        return None
+
+
+@pytest.mark.anyio
+async def test_agent_calls_the_tool_claude_asks_for(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mcp = FakeMcpClient("duration: 60 minutes")
+    monkeypatch.setattr(agent, "Client", lambda _params: mcp)
+    client = fake_anthropic(
+        fake_response(
+            "tool_use", tool_use_block("t1", "get_video_info", {"video_id": "abc"})
+        ),
+        fake_response("end_turn", text_block("It lasts 60 minutes.")),
+    )
+
+    answer = await agent.run_agent("How long is abc?", client)
+
+    assert answer == "It lasts 60 minutes."
+    mcp.call_tool.assert_awaited_once_with("get_video_info", {"video_id": "abc"})
+
+
+@pytest.mark.anyio
+async def test_agent_sends_the_tool_result_back_to_claude(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mcp = FakeMcpClient("duration: 60 minutes")
+    monkeypatch.setattr(agent, "Client", lambda _params: mcp)
+    client = fake_anthropic(
+        fake_response(
+            "tool_use", tool_use_block("t1", "get_video_info", {"video_id": "abc"})
+        ),
+        fake_response("end_turn", text_block("It lasts 60 minutes.")),
+    )
+
+    await agent.run_agent("How long is abc?", client)
+
+    sent = client.messages.create.call_args_list[1].kwargs["messages"]
+    assert sent[-1] == {
+        "role": "user",
+        "content": [
+            {
+                "type": "tool_result",
+                "tool_use_id": "t1",
+                "content": "duration: 60 minutes",
+            }
+        ],
+    }
+
+
+@pytest.mark.anyio
+async def test_agent_answers_several_tool_requests_in_one_message(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mcp = FakeMcpClient("info A", "info B")
+    monkeypatch.setattr(agent, "Client", lambda _params: mcp)
+    client = fake_anthropic(
+        fake_response(
+            "tool_use",
+            tool_use_block("t1", "get_video_info", {"video_id": "a"}),
+            tool_use_block("t2", "get_video_info", {"video_id": "b"}),
+        ),
+        fake_response("end_turn", text_block("Done.")),
+    )
+
+    await agent.run_agent("Info on a and b?", client)
+
+    assert mcp.call_tool.await_count == 2
+    sent = client.messages.create.call_args_list[1].kwargs["messages"]
+    results = sent[-1]["content"]
+    assert [r["tool_use_id"] for r in results] == ["t1", "t2"]
+    assert [r["content"] for r in results] == ["info A", "info B"]
+
+
+@pytest.mark.anyio
+async def test_agent_rejects_an_unexpected_stop_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(agent, "Client", lambda _params: FakeMcpClient())
+    client = fake_anthropic(fake_response("max_tokens", text_block("cut off")))
+
+    with pytest.raises(RuntimeError, match="max_tokens"):
+        await agent.run_agent("Hello", client)

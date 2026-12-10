@@ -2,4 +2,4 @@
 
 @stories/03-mcp-server.md
 
-Resume here: story 03, agent loop. Done: step 1 (minimal loop in agent.py, tried by hand) and step a (mcp_client.py lists the server tools). Next: step b (convert MCP tools to Anthropic format, pass `tools=`, run_agent becomes async with one MCP connection), then c (tool_use branch), then d (tests with mocked clients).
+Resume here: story 03, agent loop. Done: steps 1, a, b, c (tool_use branch in agent.py) and d (4 tests in tests/test_agent.py: one tool, tool_result sent back, two tools in one message, unknown stop_reason). Next: error handling in the agent (is_error, one test per category).
