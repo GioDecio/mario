@@ -33,7 +33,7 @@ def fake_anthropic(*responses: SimpleNamespace) -> SimpleNamespace:
 class FakeMcpClient:
     """Stand in for the MCP Client: no subprocess, one tool, canned results."""
 
-    def __init__(self, *results: str) -> None:
+    def __init__(self, *results: str, is_error: bool = False) -> None:
         tool = SimpleNamespace(
             name="get_video_info",
             description="Fake tool.",
@@ -42,7 +42,7 @@ class FakeMcpClient:
         self.list_tools = AsyncMock(return_value=SimpleNamespace(tools=[tool]))
         self.call_tool = AsyncMock(
             side_effect=[
-                SimpleNamespace(content=[text_block(text)], is_error=False)
+                SimpleNamespace(content=[text_block(text)], is_error=is_error)
                 for text in results
             ]
         )
@@ -96,6 +96,7 @@ async def test_agent_sends_the_tool_result_back_to_claude(
                 "type": "tool_result",
                 "tool_use_id": "t1",
                 "content": "duration: 60 minutes",
+                "is_error": False,
             }
         ],
     }
@@ -134,3 +135,28 @@ async def test_agent_rejects_an_unexpected_stop_reason(
 
     with pytest.raises(RuntimeError, match="max_tokens"):
         await agent.run_agent("Hello", client)
+
+
+@pytest.mark.anyio
+async def test_agent_flags_a_failing_tool_result_as_an_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    failure = (
+        '{"errorCategory": "transient", "isRetryable": true, '
+        '"message": "Could not reach YouTube. Wait a moment, then try again."}'
+    )
+    mcp = FakeMcpClient(failure, is_error=True)
+    monkeypatch.setattr(agent, "Client", lambda _params: mcp)
+    client = fake_anthropic(
+        fake_response(
+            "tool_use", tool_use_block("t1", "get_video_info", {"video_id": "abc"})
+        ),
+        fake_response("end_turn", text_block("YouTube is unreachable.")),
+    )
+
+    await agent.run_agent("How long is abc?", client)
+
+    sent = client.messages.create.call_args_list[1].kwargs["messages"]
+    result = sent[-1]["content"][0]
+    assert result["is_error"] is True
+    assert result["content"] == failure

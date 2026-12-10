@@ -39,6 +39,7 @@ async def run_agent(message: str, client: anthropic.AsyncAnthropic) -> str:
                                 "type": "tool_result",
                                 "tool_use_id": block.id,
                                 "content": call_result.content[0].text,
+                                "is_error": call_result.is_error,
                             }
                         )
                 messages.append({"role": "user", "content": tool_results})
