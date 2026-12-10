@@ -10,7 +10,7 @@ async def run_agent(message: str, client: anthropic.AsyncAnthropic) -> str:
 
     settings = get_settings()
     messages: list[anthropic.types.MessageParam] = [
-        {"role": "user", "content": message}
+        {"role": "user", "content": message},
     ]
 
     async with Client(server_parameters()) as mcp:
@@ -27,4 +27,21 @@ async def run_agent(message: str, client: anthropic.AsyncAnthropic) -> str:
                 return "".join(
                     block.text for block in response.content if block.type == "text"
                 )
-            raise RuntimeError(f"Unexpected stop_reason: {response.stop_reason}")
+            elif response.stop_reason == "tool_use":
+                messages.append({"role": "assistant", "content": response.content})
+                tool_results = []
+                for block in response.content:
+                    if block.type == "tool_use":
+                        call_result = await mcp.call_tool(block.name, block.input)
+
+                        tool_results.append(
+                            {
+                                "type": "tool_result",
+                                "tool_use_id": block.id,
+                                "content": call_result.content[0].text,
+                            }
+                        )
+                messages.append({"role": "user", "content": tool_results})
+
+            else:
+                raise RuntimeError(f"Unexpected stop_reason: {response.stop_reason}")
