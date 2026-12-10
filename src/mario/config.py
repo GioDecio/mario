@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     bronze_dir: Path
     silver_dir: Path
     gold_dir: Path
+    agent_max_turns: int = 10
 
     agent_model: str = "claude-sonnet-5-5"
     agent_max_tokens: int = 4096

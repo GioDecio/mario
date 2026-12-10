@@ -160,3 +160,21 @@ async def test_agent_flags_a_failing_tool_result_as_an_error(
     result = sent[-1]["content"][0]
     assert result["is_error"] is True
     assert result["content"] == failure
+
+
+@pytest.mark.anyio
+async def test_agent_stops_after_the_maximum_number_of_turns(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = agent.get_settings().model_copy(update={"agent_max_turns": 2})
+    monkeypatch.setattr(agent, "get_settings", lambda: settings)
+    monkeypatch.setattr(agent, "Client", lambda _params: FakeMcpClient("info", "info"))
+    ask_again = fake_response(
+        "tool_use", tool_use_block("t1", "get_video_info", {"video_id": "abc"})
+    )
+    client = fake_anthropic(ask_again, ask_again)
+
+    with pytest.raises(RuntimeError, match="2 turns"):
+        await agent.run_agent("How long is abc?", client)
+
+    assert client.messages.create.await_count == 2

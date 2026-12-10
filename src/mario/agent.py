@@ -16,7 +16,7 @@ async def run_agent(message: str, client: anthropic.AsyncAnthropic) -> str:
     async with Client(server_parameters()) as mcp:
         result = await mcp.list_tools()
         tools = [to_anthropic_tool(tool) for tool in result.tools]
-        while True:
+        for _ in range(settings.agent_max_turns):
             response = await client.messages.create(
                 max_tokens=settings.agent_max_tokens,
                 messages=messages,
@@ -46,3 +46,5 @@ async def run_agent(message: str, client: anthropic.AsyncAnthropic) -> str:
 
             else:
                 raise RuntimeError(f"Unexpected stop_reason: {response.stop_reason}")
+
+        raise RuntimeError(f"Agent did not finish in {settings.agent_max_turns} turns")
