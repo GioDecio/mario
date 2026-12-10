@@ -1,5 +1,6 @@
 import sys
 
+from anthropic.types import ToolParam
 from mcp import Client
 from mcp.client.stdio import StdioServerParameters
 from mcp.types import Tool
@@ -17,3 +18,17 @@ async def list_server_tools() -> list[Tool]:
     async with Client(server_parameters()) as client:
         result = await client.list_tools()
         return result.tools
+
+
+def to_anthropic_tool(tool: Tool) -> ToolParam:
+    """Convert an MCP tool to the Anthropic tool format.
+
+    Raises ValueError if the tool has no description: Claude picks tools from their descriptions, so a missing one is a server bug to fix, not to hide.
+    """
+    if not tool.description:
+        raise ValueError(f"MCP tool '{tool.name}' has no description")
+    return {
+        "name": tool.name,
+        "description": tool.description,
+        "input_schema": tool.input_schema,
+    }
