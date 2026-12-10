@@ -3,6 +3,7 @@ from mcp import Client
 
 from mario.config import get_settings
 from mario.mcp_client import server_parameters, to_anthropic_tool
+from mario.prompts import SYSTEM_PROMPT
 
 
 async def run_agent(message: str, client: anthropic.AsyncAnthropic) -> str:
@@ -22,6 +23,7 @@ async def run_agent(message: str, client: anthropic.AsyncAnthropic) -> str:
                 messages=messages,
                 model=settings.agent_model,
                 tools=tools,
+                system=SYSTEM_PROMPT,
             )
             if response.stop_reason == "end_turn":
                 return "".join(

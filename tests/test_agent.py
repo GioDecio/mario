@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from mario import agent
+from mario.prompts import SYSTEM_PROMPT
 
 
 def text_block(text: str) -> SimpleNamespace:
@@ -178,3 +179,15 @@ async def test_agent_stops_after_the_maximum_number_of_turns(
         await agent.run_agent("How long is abc?", client)
 
     assert client.messages.create.await_count == 2
+
+
+@pytest.mark.anyio
+async def test_agent_sends_the_system_prompt_to_claude(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(agent, "Client", lambda _params: FakeMcpClient())
+    client = fake_anthropic(fake_response("end_turn", text_block("Hello.")))
+
+    await agent.run_agent("Hi", client)
+
+    assert client.messages.create.call_args.kwargs["system"] == SYSTEM_PROMPT
