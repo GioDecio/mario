@@ -90,3 +90,9 @@ class RawCaptions(BaseModel):
     language_code: str
     is_generated: bool
     snippets: list[RawSnippet]
+
+
+class AgentSession(BaseModel):
+    """State that survives across the messages of one agent session."""
+
+    ingest_count: int = 0
