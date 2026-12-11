@@ -2,14 +2,20 @@ import anthropic
 from mcp import Client
 
 from mario.config import get_settings
+from mario.hooks import check_ingest
 from mario.mcp_client import server_parameters, to_anthropic_tool
+from mario.models import AgentSession
 from mario.prompts import SYSTEM_PROMPT
 
 
-async def run_agent(message: str, client: anthropic.AsyncAnthropic) -> str:
+async def run_agent(
+    message: str, client: anthropic.AsyncAnthropic, session: AgentSession | None = None
+) -> str:
     """Send one user message to Claude and return its final text answer."""
 
     settings = get_settings()
+    if session is None:
+        session = AgentSession()
     messages: list[anthropic.types.MessageParam] = [
         {"role": "user", "content": message},
     ]
@@ -34,7 +40,22 @@ async def run_agent(message: str, client: anthropic.AsyncAnthropic) -> str:
                 tool_results = []
                 for block in response.content:
                     if block.type == "tool_use":
+                        if block.name == "ingest_video":
+                            ingest_hook = check_ingest(session, settings)
+                            if ingest_hook is not None:
+                                tool_results.append(
+                                    {
+                                        "type": "tool_result",
+                                        "tool_use_id": block.id,
+                                        "content": ingest_hook.model_dump_json(),
+                                        "is_error": True,
+                                    }
+                                )
+                                continue
+
                         call_result = await mcp.call_tool(block.name, block.input)
+                        if block.name == "ingest_video" and not call_result.is_error:
+                            session.ingest_count += 1
 
                         tool_results.append(
                             {
