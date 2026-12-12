@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from typing import Self
+from typing import Any, Self
 from unittest.mock import AsyncMock
 
 import pytest
@@ -7,6 +7,12 @@ import pytest
 from mario import agent
 from mario.models import AgentSession
 from mario.prompts import SYSTEM_PROMPT
+
+
+class SnapShotMock(AsyncMock):
+    async def __call__(self, **kwargs: Any) -> SimpleNamespace:
+        kwargs["messages"] = list(kwargs["messages"])
+        return await super().__call__(**kwargs)
 
 
 def text_block(text: str) -> SimpleNamespace:
@@ -24,12 +30,6 @@ def tool_use_block(
 def fake_response(stop_reason: str, *blocks: SimpleNamespace) -> SimpleNamespace:
     """Build a fake Claude response with a stop_reason and some content blocks."""
     return SimpleNamespace(stop_reason=stop_reason, content=list(blocks))
-
-
-class SnapShotMock(AsyncMock):
-    async def __call__(self, **kwargs):
-        kwargs["messages"] = list(kwargs["messages"])
-        return await super().__call__(**kwargs)
 
 
 def fake_anthropic(*responses: SimpleNamespace) -> SimpleNamespace:
