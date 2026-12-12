@@ -16,9 +16,8 @@ async def run_agent(
     settings = get_settings()
     if session is None:
         session = AgentSession()
-    messages: list[anthropic.types.MessageParam] = [
-        {"role": "user", "content": message},
-    ]
+    messages = session.messages
+    messages.append({"role": "user", "content": message})
 
     async with Client(server_parameters()) as mcp:
         result = await mcp.list_tools()
@@ -32,6 +31,7 @@ async def run_agent(
                 system=SYSTEM_PROMPT,
             )
             if response.stop_reason == "end_turn":
+                messages.append({"role": "assistant", "content": response.content})
                 return "".join(
                     block.text for block in response.content if block.type == "text"
                 )

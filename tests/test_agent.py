@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from mario import agent
+from mario.models import AgentSession
 from mario.prompts import SYSTEM_PROMPT
 
 
@@ -213,3 +214,19 @@ async def test_agent_blocks_ingest_after_the_cap(
     assert result["is_error"] is True
     assert answer == final_answer.content[0].text
     assert answer == "Please confirm."
+
+
+@pytest.mark.anyio
+async def test_agent_remembers_earlier_messages_in_a_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(agent, "Client", lambda _params: FakeMcpClient("ok"))
+    session = AgentSession()
+    first = fake_response("end_turn", text_block("I saved 5. Save the other 2?"))
+    second = fake_response("end_turn", text_block("Done, all 7 saved."))
+    client = fake_anthropic(first, second)
+    await agent.run_agent("Save my 7 videos", client, session)
+    await agent.run_agent("Yes", client, session)
+    sent = client.messages.create.call_args_list[1].kwargs["messages"]
+    assert {"role": "user", "content": "Save my 7 videos"} in sent
+    assert {"role": "assistant", "content": first.content} in sent

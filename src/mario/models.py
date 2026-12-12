@@ -1,6 +1,7 @@
 import re
 from typing import Annotated
 
+import anthropic
 from pydantic import BaseModel, ConfigDict, Field
 
 # The id becomes a file name, so it must be validated before touching the disk.
@@ -96,3 +97,4 @@ class AgentSession(BaseModel):
     """State that survives across the messages of one agent session."""
 
     ingest_count: int = 0
+    messages: list[anthropic.types.MessageParam] = []
