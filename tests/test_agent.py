@@ -10,6 +10,11 @@ from mario.prompts import SYSTEM_PROMPT
 
 
 class SnapShotMock(AsyncMock):
+    """AsyncMock that records a copy of messages, as they were at call time.
+
+    A plain mock keeps a reference to the list, which the agent mutates later.
+    """
+
     async def __call__(self, **kwargs: Any) -> SimpleNamespace:
         kwargs["messages"] = list(kwargs["messages"])
         return await super().__call__(**kwargs)
