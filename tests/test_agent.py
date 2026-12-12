@@ -26,9 +26,15 @@ def fake_response(stop_reason: str, *blocks: SimpleNamespace) -> SimpleNamespace
     return SimpleNamespace(stop_reason=stop_reason, content=list(blocks))
 
 
+class SnapShotMock(AsyncMock):
+    async def __call__(self, **kwargs):
+        kwargs["messages"] = list(kwargs["messages"])
+        return await super().__call__(**kwargs)
+
+
 def fake_anthropic(*responses: SimpleNamespace) -> SimpleNamespace:
     """Build a fake Anthropic client that returns the given responses in order."""
-    create = AsyncMock(side_effect=list(responses))
+    create = SnapShotMock(side_effect=list(responses))
     return SimpleNamespace(messages=SimpleNamespace(create=create))
 
 
