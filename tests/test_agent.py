@@ -191,3 +191,25 @@ async def test_agent_sends_the_system_prompt_to_claude(
     await agent.run_agent("Hi", client)
 
     assert client.messages.create.call_args.kwargs["system"] == SYSTEM_PROMPT
+
+
+@pytest.mark.anyio
+async def test_agent_blocks_ingest_after_the_cap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = agent.get_settings().model_copy(update={"agent_max_ingest": 1})
+    monkeypatch.setattr(agent, "get_settings", lambda: settings)
+    monkeypatch.setattr(agent, "Client", lambda _params: FakeMcpClient("ok"))
+    ask_ingest = fake_response(
+        "tool_use", tool_use_block("t1", "ingest_video", {"video_id": "abc"})
+    )
+
+    final_answer = fake_response("end_turn", text_block("Please confirm."))
+
+    client = fake_anthropic(ask_ingest, ask_ingest, final_answer)
+    answer = await agent.run_agent("Ingest video twice", client)
+    sent = client.messages.create.call_args_list[2].kwargs["messages"]
+    result = sent[-1]["content"][0]
+    assert result["is_error"] is True
+    assert answer == final_answer.content[0].text
+    assert answer == "Please confirm."
