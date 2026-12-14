@@ -98,3 +98,4 @@ class AgentSession(BaseModel):
 
     ingest_count: int = 0
     messages: list[anthropic.types.MessageParam] = []
+    awaiting_confirmation: bool = False

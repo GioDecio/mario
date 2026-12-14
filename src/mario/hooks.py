@@ -10,6 +10,7 @@ def check_ingest(session: AgentSession, settings: Settings) -> ToolFailure | Non
     to ask the user for confirmation.
     """
     if session.ingest_count >= settings.agent_max_ingest:
+        session.awaiting_confirmation = True
         return ToolFailure(
             errorCategory=ErrorCategory.PERMISSION,
             isRetryable=False,
@@ -20,4 +21,5 @@ def check_ingest(session: AgentSession, settings: Settings) -> ToolFailure | Non
                 "to continue."
             ),
         )
+
     return None

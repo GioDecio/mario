@@ -16,6 +16,11 @@ async def run_agent(
     settings = get_settings()
     if session is None:
         session = AgentSession()
+    if session.awaiting_confirmation and message.lower() == "yes":
+        session.ingest_count = 0
+
+    session.awaiting_confirmation = False
+
     messages = session.messages
     messages.append({"role": "user", "content": message})
 

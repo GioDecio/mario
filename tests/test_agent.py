@@ -241,3 +241,22 @@ async def test_agent_remembers_earlier_messages_in_a_session(
     sent = client.messages.create.call_args_list[1].kwargs["messages"]
     assert {"role": "user", "content": "Save my 7 videos"} in sent
     assert {"role": "assistant", "content": first.content} in sent
+
+
+@pytest.mark.anyio
+async def test_agent_ingests_again_after_the_user_confirms(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = agent.get_settings().model_copy(update={"agent_max_ingest": 1})
+    monkeypatch.setattr(agent, "get_settings", lambda: settings)
+    session = AgentSession(ingest_count=1, awaiting_confirmation=True)
+    monkeypatch.setattr(agent, "Client", lambda _params: FakeMcpClient("ok"))
+    ask_ingest = fake_response(
+        "tool_use", tool_use_block("t1", "ingest_video", {"video_id": "abc"})
+    )
+    final_answer = fake_response("end_turn", text_block("Saved."))
+    client = fake_anthropic(ask_ingest, final_answer)
+    await agent.run_agent("yes", client, session)
+    sent = client.messages.create.call_args_list[1].kwargs["messages"]
+    result = sent[-1]["content"][0]
+    assert result["is_error"] is False
