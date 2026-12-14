@@ -151,12 +151,23 @@ async def test_agent_rejects_an_unexpected_stop_reason(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(
+    "category,is_retryable",
+    [
+        ("transient", "true"),
+        ("validation", "false"),
+        ("permission", "false"),
+        ("internal", "false"),
+    ],
+)
 async def test_agent_flags_a_failing_tool_result_as_an_error(
+    category: str,
+    is_retryable: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     failure = (
-        '{"errorCategory": "transient", "isRetryable": true, '
-        '"message": "Could not reach YouTube. Wait a moment, then try again."}'
+        f'{{"errorCategory": "{category}", "isRetryable": {is_retryable}, '
+        '"message": "Testing category error {category}"}'
     )
     mcp = FakeMcpClient(failure, is_error=True)
     monkeypatch.setattr(agent, "Client", lambda _params: mcp)

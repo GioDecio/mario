@@ -67,6 +67,6 @@ tool runs, so it has no `errorCategory`. Its message names the argument.
 - [x] Tool descriptions
 - [x] Manual check in Claude Code: right tool, right reaction to a validation, a transient and a permission error
 - [x] Agent loop with `stop_reason`
-- [ ] Error handling in the agent, one test per category
-- [ ] Ingest cap per session: hook and escalation
+- [x] Error handling in the agent, one test per category
+- [x] Ingest cap per session: hook and escalation
 - [ ] Multi-request messages
