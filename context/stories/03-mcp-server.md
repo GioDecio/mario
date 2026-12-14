@@ -69,4 +69,4 @@ tool runs, so it has no `errorCategory`. Its message names the argument.
 - [x] Agent loop with `stop_reason`
 - [x] Error handling in the agent, one test per category
 - [x] Ingest cap per session: hook and escalation
-- [ ] Multi-request messages
+- [x] Multi-request messages

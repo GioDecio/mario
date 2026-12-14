@@ -140,6 +140,35 @@ async def test_agent_answers_several_tool_requests_in_one_message(
 
 
 @pytest.mark.anyio
+async def test_agent_keeps_going_when_one_of_two_tools_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mcp = FakeMcpClient("info A", "info B")
+    mcp.call_tool.side_effect = [
+        SimpleNamespace(content=[text_block("info A")], is_error=True),
+        SimpleNamespace(content=[text_block("info B")], is_error=False),
+    ]
+    monkeypatch.setattr(agent, "Client", lambda _params: mcp)
+    client = fake_anthropic(
+        fake_response(
+            "tool_use",
+            tool_use_block("t1", "get_video_info", {"video_id": "a"}),
+            tool_use_block("t2", "get_video_info", {"video_id": "b"}),
+        ),
+        fake_response("end_turn", text_block("Done.")),
+    )
+
+    await agent.run_agent("Info on a and b?", client)
+
+    assert mcp.call_tool.await_count == 2
+    sent = client.messages.create.call_args_list[1].kwargs["messages"]
+    results = sent[-1]["content"]
+    assert [r["tool_use_id"] for r in results] == ["t1", "t2"]
+    assert [r["content"] for r in results] == ["info A", "info B"]
+    assert [r["is_error"] for r in results] == [True, False]
+
+
+@pytest.mark.anyio
 async def test_agent_rejects_an_unexpected_stop_reason(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

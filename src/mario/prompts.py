@@ -17,4 +17,11 @@ object with errorCategory, isRetryable and message. React by category:
 
 Always follow the message: it says what to do next. Never invent a result for
 a call that failed.
+
+A message may hold several requests. Identify each one before acting, and
+handle all of them, even if one fails. Finish with a single answer that covers
+every request together, saying which ones could not be done and why.
+
+Report only what your tools return. If a fact is not there, say so. Never
+calculate numbers, such as durations, from transcript timestamps.
 """
